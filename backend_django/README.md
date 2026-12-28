@@ -1,9 +1,8 @@
 # MyCyber DLP — Django backend
 
-The Django + Django REST Framework port of the MyCyber DLP service
-(originally `backend/`, FastAPI). It exposes the same `/api/v1/*` contract as
-the FastAPI backend so the React/Vite frontend (`VITE_API_URL`) works with no
-client changes.
+The Django + Django REST Framework implementation of the MyCyber DLP service.
+It exposes the same `/api/v1/*` contract as the previous FastAPI version so
+the React/Vite frontend (`VITE_API_URL`) works with no client changes.
 
 ## Quick start
 
@@ -103,11 +102,10 @@ backend_django/
   local work: `set DATABASE_URL=sqlite:///./dev.db` (for `runserver`/`migrate`)
   or `sqlite:///./bench.db` (for benchmarks). Never point a single-process dev
   server at Postgres you don't have.
-- **`manage.py test` from the *repo root* errors on `import app`.** Discovery
-  picks up the legacy FastAPI test files (`test_registration.py` etc.) at the
-  repo root, which `import app` (needs `aiofiles`, not installed) and explode.
-  **Always** run from the project root and pass explicit labels:
-  `backend_django/manage.py test tests.test_auth tests.test_scan …`.
+- **Run tests from the `backend_django` project root and pass explicit
+  labels** (e.g. `backend_django/manage.py test tests.test_auth
+  tests.test_scan ...`), so Django's test discovery doesn't pick up stray
+  root-level Python files.
 - **401 on every request with the dev server.** `mycyber.settings.dev` puts
   `simplejwt` authentication first; the React/Vite frontend issues PyJWT HS256
   tokens directly, so `simplejwt` rejects them (401) before our auth runs. Use

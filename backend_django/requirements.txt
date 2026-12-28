@@ -1,0 +1,19 @@
+# MyCyber DLP - Django backend dependencies (pinned)
+# Install with: pip install -r backend_django/requirements.txt
+
+Django==5.2.20
+djangorestframework==3.18.3
+drf-spectacular==0.30.0
+django-cors-headers==4.9.0
+django-celery-beat==2.9.0
+django-auditlog==3.4.3
+django-otp==1.8.1
+django-two-factor-auth==1.18.1
+django-prometheus==2.5.0
+django-import-export==4.4.8
+channels==4.3.2
+channels-redis==4.3.0
+celery==5.7.0
+cryptography==51.0.1
+PyJWT==2.15.1
+psycopg2-binary==2.9.10

@@ -1,4 +1,4 @@
-{{- /* Backend Deployment */ -}}
+﻿{{- /* Backend Deployment */ -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -34,6 +34,8 @@ spec:
               value: {{ .Values.env.APP_ENV | quote }}
             - name: LOG_LEVEL
               value: {{ .Values.env.LOG_LEVEL | quote }}
+            - name: DJANGO_SECRET_KEY
+              value: {{ .Values.env.DJANGO_SECRET_KEY | quote }}
             - name: JWT_SECRET_KEY
               value: {{ .Values.env.JWT_SECRET_KEY | quote }}
             - name: ENCRYPTION_MASTER_KEY
@@ -56,7 +58,7 @@ spec:
               value: {{ .Values.env.FRONTEND_URL | quote }}
           {{- if and .Values.postgresql.enabled .Values.redis.enabled }}
             - name: DATABASE_URL
-              value: "postgresql+asyncpg://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@{{ include "mycyber.fullname" . }}-postgres:5432/$(POSTGRES_DB)"
+              value: "postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@{{ include "mycyber.fullname" . }}-postgres:5432/$(POSTGRES_DB)"
             - name: REDIS_URL
               value: "redis://{{ include "mycyber.fullname" . }}-redis:6379/0"
           {{- end }}
@@ -74,7 +76,7 @@ spec:
               drop: ["ALL"]
           resources:
             {{- toYaml .Values.backend.resources | nindent 12 }}
-          # ── Liveness probe (container restarts if unhealthy) ──
+          # â”€â”€ Liveness probe (container restarts if unhealthy) â”€â”€
           livenessProbe:
             httpGet:
               path: /health
@@ -83,7 +85,7 @@ spec:
             periodSeconds: 30
             timeoutSeconds: 10
             failureThreshold: 3
-          # ── Readiness probe (removed from service if not ready) ──
+          # â”€â”€ Readiness probe (removed from service if not ready) â”€â”€
           readinessProbe:
             httpGet:
               path: /health
@@ -92,3 +94,5 @@ spec:
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 3
+
+

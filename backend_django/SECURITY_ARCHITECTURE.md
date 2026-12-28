@@ -1,41 +1,40 @@
-# Security Architecture — MyCyber DLP (Django backend)
+﻿# Security Architecture â€” MyCyber DLP (Django backend)
 
 This document describes the trust boundaries, data stores, processing model, and
-egress surfaces of `backend_django/`. It mirrors the FastAPI architecture in
-`backend/SECURITY_ARCHITECTURE.md` but reflects the Django stack. It is the
+egress surfaces of `backend_django/`. It describes the Django stack. It is the
 authoritative reference for auditors and incident response.
 
 ## 1. High-level architecture
 
 ```
-            ┌──────────────────────────────────────────┐
-            │              Clients                     │
-            │  React/Vite SPA  ·  curl  ·  k6           │
-            └────────────┬─────────────────────────────┘
-                         │ HTTPS (TLS 1.2+) /api/v1/…
-                         ▼
-            ┌──────────────────────────────────────────┐
-            │  Django app (WSGI: gunicorn / uvicorn)   │
-            │  + DRF APIView  ·  DRF Spectacular        │
-            │  Auth: apps.accounts.auth.MFATokenAuth    │
-            └────┬───────────────┬──────────────┬───────┘
-                 │               │              │
-                 ▼               ▼              ▼
-          ┌──────────┐   ┌────────────┐   ┌──────────┐
-          │ PostgreSQL│   │   Redis    │   │  Celery  │  (workers + django-
-          │ (records, │   │ (broker +  │   │  beat    │   celery-beat; tasks)
-          │  audit,   │   │  channels) │   │          │
-          │  billing)│   └───────────┘  └──────────┘
-          └──────────┘
-                 │
-            ┌────▼─────────────────────────────────┐
-            │  Quarantine dir (QUARANTINE_DIR)     │  on-disk; admin only
-            └──────────────────────────────────────┘
+            â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+            â”‚              Clients                     â”‚
+            â”‚  React/Vite SPA  Â·  curl  Â·  k6           â”‚
+            â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+                         â”‚ HTTPS (TLS 1.2+) /api/v1/â€¦
+                         â–¼
+            â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+            â”‚  Django app (WSGI)   â”‚
+            â”‚  + DRF APIView  Â·  DRF Spectacular        â”‚
+            â”‚  Auth: apps.accounts.auth.MFATokenAuth    â”‚
+            â””â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”˜
+                 â”‚               â”‚              â”‚
+                 â–¼               â–¼              â–¼
+          â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”   â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”   â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+          â”‚ PostgreSQLâ”‚   â”‚   Redis    â”‚   â”‚  Celery  â”‚  (workers + django-
+          â”‚ (records, â”‚   â”‚ (broker +  â”‚   â”‚  beat    â”‚   celery-beat; tasks)
+          â”‚  audit,   â”‚   â”‚  channels) â”‚   â”‚          â”‚
+          â”‚  billing)â”‚   â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜  â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+          â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+                 â”‚
+            â”Œâ”€â”€â”€â”€â–¼â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+            â”‚  Quarantine dir (QUARANTINE_DIR)     â”‚  on-disk; admin only
+            â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
 
-           Egress:        ┌────────┐  HTTPS  ┌──────────────┐
-          LLM calls ───►  │  LLM   │        │ OpenAI-style │
-          Safepay ──────► │ gateway│        │  /Safepay    │
-          Email ────────► │  SMTP  │        │ SES/SendGrid │
+           Egress:        â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”  HTTPS  â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+          LLM calls â”€â”€â”€â–º  â”‚  LLM   â”‚        â”‚ OpenAI-style â”‚
+          Safepay â”€â”€â”€â”€â”€â”€â–º â”‚ gatewayâ”‚        â”‚  /Safepay    â”‚
+          Email â”€â”€â”€â”€â”€â”€â”€â”€â–º â”‚  SMTP  â”‚        â”‚ SES/SendGrid â”‚
 ```
 
 ## 2. Data stores
@@ -45,7 +44,7 @@ authoritative reference for auditors and incident response.
 | **PostgreSQL** (`DATABASE_URL`) | `User`, `ScanRecord`, `Alert`, `LLMInteraction`, `Subscription`, `BillingEvent`, `ScheduledScan`, `Incident`/`QuarantineItem` registry, `AuditLogEntry`, `django-otp`/`two_factor`, `django_celery_beat` | `SAFEPAY_SECRET_KEY`, `SAFEPAY_WEBHOOK_SECRET`, `ENCRYPTION_MASTER_KEY`, JWT signing secret | Primary store. Default local URL is Postgres; SQLite is dev/test only. |
 | **Redis** (`REDIS_URL`, default `redis://localhost:6379/0`) | Celery broker + result backend (`rpc`) + Channels layer | none (localhost) | External only if `REDIS_URL` points elsewhere. |
 | **Quarantine directory** (`QUARANTINE_DIR`, default `<MEDIA_ROOT>/quarantine`) | Quarantined uploaded/payload bytes + sidecar JSON metadata | none | Filesystem; path-traversal-safe (`name == Path(name).name`). |
-| **SQLite** (`sqlite:///…`) | Dev/test only | test-only keys | Never production. |
+| **SQLite** (`sqlite:///â€¦`) | Dev/test only | test-only keys | Never production. |
 | **Env / process memory** | `ENCRYPTION_MASTER_KEY`, JWT secret, `LLM_API_KEY`, Safepay secrets | all | Injected via env / `.env`; never committed. |
 
 ### At-rest encryption (KMS abstraction)
@@ -80,31 +79,31 @@ current key version (`ENCRYPTION_KEY_VERSION`) and is wired into
 
 ```
 HTTP request
-  → django-prometheus (metrics)
-  → corsheaders
-  → SecurityMiddleware → Session → Common → CSRF → Auth → OTP/TwoFactor → Messages
-  → RequestIdMiddleware (request_id)
-  → ActorMiddleware (audit actor)
-  → Django REST Framework
+  â†’ django-prometheus (metrics)
+  â†’ corsheaders
+  â†’ SecurityMiddleware â†’ Session â†’ Common â†’ CSRF â†’ Auth â†’ OTP/TwoFactor â†’ Messages
+  â†’ RequestIdMiddleware (request_id)
+  â†’ ActorMiddleware (audit actor)
+  â†’ Django REST Framework
         Authentication: MFATokenAuthentication (PyJWT HS256)
         Permission: IsAuthenticated (+ IsAdminRole / IsAnalystRole via RBAC)
-        View → Service → Model → AuditLogEntry (append-only)
+        View â†’ Service â†’ Model â†’ AuditLogEntry (append-only)
 ```
 
 - **Tokens** are signed with **PyJWT** (HS256) and carry `sub`/`email`/
-  `tenant_id`/`iat`/`exp` — identical to the FastAPI contract, so the frontend's
+  `tenant_id`/`iat`/`exp` â€” identical to the previous contract, so the frontend's
   `VITE_API_URL` and token shape are unchanged. `djangorestframework-simplejwt`
   is installed but **not** used for issuing tokens (kept only for schema/admin).
 - **Session timeout**: a token whose `iat` is older than `SESSION_TIMEOUT_HOURS`
   (default 24h) is rejected with **HTTP 419** after an `session_expired` audit
-  entry is written. `exp` is also verified (`AuthError` → 419/401).
+  entry is written. `exp` is also verified (`AuthError` â†’ 419/401).
 - **RBAC**: `_ROLE_HIERARCHY = {viewer:0, analyst:1, admin:2}` in
   `mycyber/services/auth.py`; `resolve_role` returns `admin` for superusers.
   `/admin/*` endpoints require `IsAdminRole` (403 otherwise).
-- **Rate limiting**: the FastAPI `check_rate_limit` service was intentionally
+- **Rate limiting**: the previous `check_rate_limit` service was intentionally
   **not** ported to `django-ratelimit` (locmem cache is not shared across
-  workers → E003). DRF `AnonRateThrottle`/`UserRateThrottle` provide per-process
-  coarse limits; per-user Redis throttling is the FastAPI path.
+  workers â†’ E003). DRF `AnonRateThrottle`/`UserRateThrottle` provide per-process
+  coarse limits; per-user Redis throttling is the remaining path.
 - **`django-import-export`**, `django-silk`, `django-prometheus`** are wired for
   the admin UI and metrics but hold no secrets.
 
@@ -128,8 +127,8 @@ session-expiry is written by `mycyber/services/audit_log.py`:
 
 | Destination | Trigger | Auth | Controls |
 |-------------|--------|------|----------|
-| **OpenAI-compatible LLM** (`LLM_BASE_URL`) | `POST /api/v1/llm-dlp/chat` → `call_llm_api` | Bearer JWT | HTTPS enforced at startup (`_validate_llm_url`); bearer key from `LLM_API_KEY`; `DEPLOYMENT_REGION=PK` blocks all external LLM calls (503); prompts are pre-scanned, redacted, and post-scanned for leaks; leaked keys are logged to `auto_deactivate_keys` + alert + `EVENT_LLM_INTERACTION` audit entry. |
-| **Safepay** (checkout + webhook) | `POST /billing/upgrade`, `POST /billing/webhook` | upgrade→JWT; webhook→none (public) | Checkout via `X-SFPY-MERCHANT-SECRET`; webhook verifies `HMAC-SHA256(payload, SAFEPAY_WEBHOOK_SECRET)` and rejects bad signatures with 400 immediately. |
+| **OpenAI-compatible LLM** (`LLM_BASE_URL`) | `POST /api/v1/llm-dlp/chat` â†’ `call_llm_api` | Bearer JWT | HTTPS enforced at startup (`_validate_llm_url`); bearer key from `LLM_API_KEY`; `DEPLOYMENT_REGION=PK` blocks all external LLM calls (503); prompts are pre-scanned, redacted, and post-scanned for leaks; leaked keys are logged to `auto_deactivate_keys` + alert + `EVENT_LLM_INTERACTION` audit entry. |
+| **Safepay** (checkout + webhook) | `POST /billing/upgrade`, `POST /billing/webhook` | upgradeâ†’JWT; webhookâ†’none (public) | Checkout via `X-SFPY-MERCHANT-SECRET`; webhook verifies `HMAC-SHA256(payload, SAFEPAY_WEBHOOK_SECRET)` and rejects bad signatures with 400 immediately. |
 | **Email** (SMTP/SendGrid) | password reset, alert notifications | n/a | Dev uses locmem; prod uses `EMAIL_FROM`. No secrets in message bodies. |
 | **Redis** | Celery + Channels | n/a | `REDIS_URL`; defaults to localhost. |
 | **Filesystem (quarantine)** | `POST /admin/quarantine/quarantine`, scan file upload | admin JWT | Path-traversal guard (`name == Path(name).name`); bytes stored under `QUARANTINE_DIR`. |
@@ -142,10 +141,10 @@ The DLP scan engine is **regex-only by default** (import-safe; `transformers`/
 
 - All secrets are **injected via environment variables** (`DJANGO_SECRET_KEY`,
   `JWT_SECRET_KEY`, `ENCRYPTION_MASTER_KEY`, `SAFEPAY_SECRET_KEY`,
-  `SAFEPAY_WEBHOOK_SECRET`, `LLM_API_KEY`) — never committed. `conf.py` reads
+  `SAFEPAY_WEBHOOK_SECRET`, `LLM_API_KEY`) â€” never committed. `conf.py` reads
   them at call-time so test overrides are honoured.
 - Safepay tokens/trackers and LLM prompts are **encrypted at rest** via the KMS
-  helpers (see §2). The `reencrypt_all_sensitive_fields` rotation job runs on
+  helpers (see Â§2). The `reencrypt_all_sensitive_fields` rotation job runs on
   app ready and is exercised by `test_reencrypt_all_sensitive_fields`.
 - JWT signing keys are never logged; `call_llm_api` logs only non-secret
   metadata (status codes, truncated error text).
@@ -154,8 +153,8 @@ The DLP scan engine is **regex-only by default** (import-safe; `transformers`/
 
 ## 7. Threat notes & mitigations
 
-- **Secret leakage in LLM prompts/responses**: mitigated by pre-scan → redact →
-  LLM → post-scan → auto-deactivate + alert + audit (§5).
+- **Secret leakage in LLM prompts/responses**: mitigated by pre-scan â†’ redact â†’
+  LLM â†’ post-scan â†’ auto-deactivate + alert + audit (Â§5).
 - **Audit tampering**: HMAC-SHA256 hash chain keyed off a server-side secret the
   DB alone does not hold; `verify_chain` detects reordering, deletion, or field
   mutation.
@@ -165,6 +164,7 @@ The DLP scan engine is **regex-only by default** (import-safe; `transformers`/
 - **Directory traversal in quarantine**: enforced in `quarantine_dir()`/`_safe_path`.
 - **CSRF**: API is JWT-bearer (no cookie session), so CSRF is not in scope for
   API endpoints; CSRF middleware remains for the admin UI which uses sessions.
-- **Denial of service**: per-user Redis `check_rate_limit` (FastAPI path) and
-  DRF throttles bound request rates; plan limits (`check_plan_limit` → 429) bound
+- **Denial of service**: per-user Redis `check_rate_limit` (Redis) and
+  DRF throttles bound request rates; plan limits (`check_plan_limit` â†’ 429) bound
   monthly scans.
+

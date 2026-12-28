@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart LR
-    U[Users / Integrations] --> API[FastAPI API Layer]
+    U[Users / Integrations] --> API[Django REST Framework Layer]
     API --> NER[NER + DLP Engine]
     API --> LLM[LLM Pipeline]
     API --> AUDIT[Immutable Audit Log]

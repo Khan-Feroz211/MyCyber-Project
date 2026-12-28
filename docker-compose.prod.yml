@@ -1,14 +1,14 @@
-version: "3.9"
+﻿version: "3.9"
 
 # =============================================================================
-# MyCyber DLP — Production Docker Compose
+# MyCyber DLP â€” Production Docker Compose
 # Usage: make prod-up  OR  docker-compose -f docker-compose.prod.yml up -d
-# No volume mounts, 4 uvicorn workers, internal/external network separation.
+# No volume mounts, Django runserver, internal/external network separation.
 # =============================================================================
 
 services:
 
-  # ── PostgreSQL 16 ─────────────────────────────────────────────────────────
+  # â”€â”€ PostgreSQL 16 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   postgres:
     image: postgres:16-alpine
     restart: always
@@ -26,15 +26,15 @@ services:
       timeout:  5s
       retries:  5
 
-  # ── FastAPI Backend ───────────────────────────────────────────────────────
+  # â”€â”€ Django Backend â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   backend:
     build:
-      context:    ./backend
+      context:    ./backend_django
       dockerfile: Dockerfile
     restart: always
     env_file: .env.docker
     environment:
-      DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}"
+      DATABASE_URL: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}"
       APP_ENV: production
     depends_on:
       postgres:
@@ -43,18 +43,9 @@ services:
       - internal
       - external
     command: >
-      sh -c "alembic upgrade head &&
-             uvicorn app.main:app
-             --host 0.0.0.0 --port 8000
-             --workers 4 --no-access-log"
-    healthcheck:
-      test:         ["CMD", "curl", "-f", "http://localhost:8000/health"]
-      interval:     30s
-      timeout:      10s
-      retries:      3
-      start_period: 40s
+      python manage.py runserver 0.0.0.0:8000
 
-  # ── React / nginx Frontend ────────────────────────────────────────────────
+  # â”€â”€ React / nginx Frontend â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   frontend:
     build:
       context:    ./frontend
@@ -77,3 +68,6 @@ networks:
 
 volumes:
   postgres_data:
+
+
+

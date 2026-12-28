@@ -1,13 +1,13 @@
-version: "3.9"
+﻿version: "3.9"
 
 # =============================================================================
-# MyCyber DLP — Development Docker Compose
+# MyCyber DLP â€” Development Docker Compose
 # Usage: make up  OR  docker-compose up -d
 # =============================================================================
 
 services:
 
-  # ── Redis (Celery broker & cache) ───────────────────────────────────────
+  # â”€â”€ Redis (Celery broker & cache) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   redis:
     image: redis:7-alpine
     container_name: mycyber_redis
@@ -22,7 +22,7 @@ services:
       timeout: 5s
       retries: 5
 
-  # ── PostgreSQL 16 ─────────────────────────────────────────────────────────
+  # â”€â”€ PostgreSQL 16 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   postgres:
     image: postgres:16-alpine
     container_name: mycyber_postgres
@@ -41,16 +41,16 @@ services:
       timeout:  5s
       retries:  5
 
-  # ── FastAPI Backend ───────────────────────────────────────────────────────
+  # Django Backend â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   backend:
     build:
-      context:    ./backend
+      context:    ./backend_django
       dockerfile: Dockerfile
     container_name: mycyber_backend
     restart: unless-stopped
     env_file: .env.docker
     environment:
-      DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-mycyber_dlp}"
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-mycyber_dlp}"
     ports:
       - "8000:8000"
     depends_on:
@@ -59,16 +59,9 @@ services:
       redis:
         condition: service_healthy
     command: >
-      sh -c "alembic -c /app/alembic.ini upgrade head &&
-             uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
-    healthcheck:
-      test:         ["CMD", "curl", "-f", "http://localhost:8000/health"]
-      interval:     30s
-      timeout:      10s
-      retries:      3
-      start_period: 40s
+      python manage.py runserver 0.0.0.0:8000
 
-  # ── React / nginx Frontend ────────────────────────────────────────────────
+  # â”€â”€ React / nginx Frontend â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   frontend:
     build:
       context:    ./frontend
@@ -81,7 +74,7 @@ services:
       backend:
         condition: service_healthy
 
-  # ── MLflow Tracking Server ────────────────────────────────────────────────
+  # â”€â”€ MLflow Tracking Server â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   mlflow:
     image: python:3.11-slim
     container_name: mycyber_mlflow
@@ -107,7 +100,7 @@ services:
       retries: 5
       start_period: 60s
 
-  # ── Prometheus ────────────────────────────────────────────────────────────
+  # â”€â”€ Prometheus â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   prometheus:
     image: prom/prometheus:v2.54.1
     container_name: mycyber_prometheus
@@ -125,7 +118,7 @@ services:
     depends_on:
       - backend
 
-  # ── Grafana ───────────────────────────────────────────────────────────────
+  # â”€â”€ Grafana â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   grafana:
     image: grafana/grafana:11.2.0
     container_name: mycyber_grafana
@@ -145,40 +138,40 @@ services:
     depends_on:
       - prometheus
 
-  # ── Celery Worker ─────────────────────────────────────────────────────────
+  # â”€â”€ Celery Worker â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   celery_worker:
     build:
-      context:    ./backend
+      context:    ./backend_django
       dockerfile: Dockerfile
     container_name: mycyber_celery_worker
     restart: unless-stopped
     env_file: .env.docker
     environment:
-      DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-mycyber_dlp}"
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-mycyber_dlp}"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
     command: >
-      sh -c "celery -A app.celery_app worker --loglevel=info --concurrency=2"
+      sh -c "celery -A mycyber worker --loglevel=info --concurrency=2"
     healthcheck:
-      test: ["CMD-SHELL", "celery -A app.celery_app inspect ping || exit 1"]
+      test: ["CMD-SHELL", "celery -A mycyber inspect ping || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 30s
 
-  # ── Celery Beat (Scheduler) ──────────────────────────────────────────────
+  # â”€â”€ Celery Beat (Scheduler) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   celery_beat:
     build:
-      context:    ./backend
+      context:    ./backend_django
       dockerfile: Dockerfile
     container_name: mycyber_celery_beat
     restart: unless-stopped
     env_file: .env.docker
     environment:
-      DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-mycyber_dlp}"
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-mycyber_dlp}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -187,7 +180,7 @@ services:
     volumes:
       - celery_beat_data:/app/celerybeat
     command: >
-      sh -c "celery -A app.celery_app beat --loglevel=info --scheduler celery.beat.PersistentScheduler"
+      sh -c "celery -A mycyber beat --loglevel=info --scheduler celery.beat.PersistentScheduler"
 
 volumes:
   postgres_data:
@@ -196,3 +189,8 @@ volumes:
   prometheus_data:
   grafana_data:
   celery_beat_data:
+
+
+
+
+

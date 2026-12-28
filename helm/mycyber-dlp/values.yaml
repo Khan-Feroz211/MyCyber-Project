@@ -1,13 +1,13 @@
-# Default values for mycyber-dlp.
+﻿# Default values for mycyber-dlp.
 
-# ── Global ─────────────────────────────────────────────────────────────
+# â”€â”€ Global â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 namespace: mycyber-dlp
 
-# ── Backend ────────────────────────────────────────────────────────────
+# â”€â”€ Backend â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 backend:
   replicaCount: 2
   image:
-    repository: ghcr.io/khan-feroz211/mycyber-project/backend
+    repository: ghcr.io/khan-feroz211/mycyber-project/backend-django
     tag: latest
     pullPolicy: IfNotPresent
   port: 8000
@@ -19,7 +19,7 @@ backend:
       cpu: "250m"
       memory: "512Mi"
 
-# ── Frontend ───────────────────────────────────────────────────────────
+# â”€â”€ Frontend â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 frontend:
   enabled: true
   replicaCount: 2
@@ -36,7 +36,7 @@ frontend:
       cpu: "100m"
       memory: "256Mi"
 
-# ── PostgreSQL ─────────────────────────────────────────────────────────
+# â”€â”€ PostgreSQL â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 postgresql:
   enabled: true
   image:
@@ -57,7 +57,7 @@ postgresql:
     enabled: true
     size: "10Gi"
 
-# ── Redis ──────────────────────────────────────────────────────────────
+# â”€â”€ Redis â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 redis:
   enabled: true
   image:
@@ -71,7 +71,7 @@ redis:
       cpu: "100m"
       memory: "256Mi"
 
-# ── Ingress ────────────────────────────────────────────────────────────
+# â”€â”€ Ingress â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 ingress:
   enabled: false
   className: nginx
@@ -90,11 +90,12 @@ ingress:
           serviceName: mycyber-frontend
           servicePort: 80
 
-# ── Environment variables (override defaults here) ─────────────────────
+# â”€â”€ Environment variables (override defaults here) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 # JWT_SECRET_KEY and ENCRYPTION_MASTER_KEY are REQUIRED in production.
 env:
   APP_ENV: "production"
   LOG_LEVEL: "INFO"
+  DJANGO_SECRET_KEY: "change-me-to-32-chars-or-more"
   JWT_SECRET_KEY: "change-me-to-32-chars-or-more"
   ENCRYPTION_MASTER_KEY: "change-me-to-32-byte-key"
   ENCRYPTION_KEY_VERSION: 1
@@ -106,6 +107,7 @@ env:
   SAFEPAY_WEBHOOK_SECRET: ""
   FRONTEND_URL: "https://mycyber.yourdomain.com"
 
-# ── Extra env from secrets ─────────────────────────────────────────────
+# â”€â”€ Extra env from secrets â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 # Reference an existing Kubernetes Secret to populate env vars.
 existingSecret: ""
+

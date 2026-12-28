@@ -63,3 +63,8 @@ docker-compose.override.yml
 
 # Added by ggshield
 .cache_ggshield
+
+# Secret key material (never commit)
+keys/
+databases/configs/production.env
+databases/configs/database_credentials.txt

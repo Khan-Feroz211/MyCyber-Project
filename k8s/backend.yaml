@@ -1,4 +1,4 @@
-apiVersion: apps/v1
+﻿apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: mycyber-backend
@@ -23,17 +23,20 @@ spec:
           type: RuntimeDefault
       containers:
       - name: backend
-        image: ghcr.io/khan-feroz211/mycyber-project/backend:latest
+        image: ghcr.io/khan-feroz211/mycyber-project/backend-django:latest
         imagePullPolicy: Always
         ports:
         - containerPort: 8000
         env:
         - name: APP_ENV
           value: "production"
-        - name: SECURITY_HEADERS_ENABLED
-          value: "true"
+        - name: DJANGO_SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: mycyber-secrets
+              key: DJANGO_SECRET_KEY
         - name: DATABASE_URL
-          value: "postgresql+asyncpg://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres-service:5432/mycyber_dlp"
+          value: "postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres-service:5432/mycyber_dlp"
         envFrom:
         - secretRef:
             name: mycyber-secrets
@@ -84,3 +87,4 @@ spec:
     port: 8000
     targetPort: 8000
   type: ClusterIP
+

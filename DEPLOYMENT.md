@@ -1,23 +1,23 @@
-# MyCyber DLP — Production Deployment Guide
+﻿# MyCyber DLP â€” Production Deployment Guide
 
 This guide covers deploying MyCyber DLP to production on various platforms.
 
 ---
 
-## 📋 Prerequisites
+## ðŸ“‹ Prerequisites
 
 Before deploying, ensure you have:
 
-- ✅ Domain name (e.g., `mycyber.pk`)
-- ✅ SMTP credentials (Gmail App Password or SendGrid API key)
-- ✅ Safepay secret keys (for billing)
-- ✅ Telegram bot token (optional, for alerts)
-- ✅ PostgreSQL 16 database (or managed service)
-- ✅ Redis 7 instance (or managed service)
+- âœ… Domain name (e.g., `mycyber.pk`)
+- âœ… SMTP credentials (Gmail App Password or SendGrid API key)
+- âœ… Safepay secret keys (for billing)
+- âœ… Telegram bot token (optional, for alerts)
+- âœ… PostgreSQL 16 database (or managed service)
+- âœ… Redis 7 instance (or managed service)
 
 ---
 
-## 🚀 Deployment Options
+## ðŸš€ Deployment Options
 
 | Platform | Cost | Difficulty | Best For |
 |----------|------|------------|----------|
@@ -47,7 +47,7 @@ npm install -g @railway/cli
 railway login
 
 # Initialize project
-cd backend
+cd backend_django
 railway init
 
 # Add PostgreSQL
@@ -96,9 +96,9 @@ railway up
 # Open Railway shell
 railway shell
 
-# Run migrations
+# Run migrations (Django)
 cd /app
-alembic upgrade head
+python manage.py migrate
 ```
 
 ### 5. Configure Celery Workers
@@ -110,7 +110,7 @@ Railway doesn't natively support Celery. Use a separate Railway service:
 railway add --name celery-worker
 
 # Set command
-railway variables set COMMAND=celery -A app.celery_app worker --loglevel=info
+railway variables set COMMAND=celery -A mycyber worker --loglevel=info
 
 # Deploy
 railway up
@@ -210,7 +210,7 @@ docker-compose up -d
 ### 7. Run Migrations
 
 ```bash
-docker-compose exec backend alembic upgrade head
+docker-compose exec backend python manage.py migrate
 ```
 
 ### 8. Configure Nginx (Reverse Proxy)
@@ -288,26 +288,26 @@ sudo certbot --nginx -d yourdomain.com -d www.yourdomain.com
 
 ```bash
 # Start Celery worker
-docker-compose exec backend celery -A app.celery_app worker --loglevel=info
+docker-compose exec backend celery -A mycyber worker --loglevel=info
 
 # Start Celery beat (in another terminal)
-docker-compose exec backend celery -A app.celery_app beat --loglevel=info
+docker-compose exec backend celery -A mycyber beat --loglevel=info
 ```
 
 For production, add these as separate services in `docker-compose.yml`:
 
 ```yaml
 celery_worker:
-  build: ./backend
-  command: celery -A app.celery_app worker --loglevel=info
+  build: ./backend_django
+  command: celery -A mycyber worker --loglevel=info
   env_file: .env.docker
   depends_on:
     - redis
     - postgres
 
 celery_beat:
-  build: ./backend
-  command: celery -A app.celery_app beat --loglevel=info
+  build: ./backend_django
+  command: celery -A mycyber beat --loglevel=info
   env_file: .env.docker
   depends_on:
     - redis
@@ -346,25 +346,26 @@ Same deployment process as AWS Lightsail.
 
 ---
 
-## 🔧 Environment Variables Checklist
+## ðŸ”§ Environment Variables Checklist
 
 ### Required for Production:
 
 | Variable | Required? | Example |
 |----------|-----------|---------|
-| `JWT_SECRET_KEY` | 🔴 Critical | `openssl rand -hex 32` |
-| `DATABASE_URL` | 🔴 Critical | `postgresql+asyncpg://user:pass@host:5432/db` |
-| `REDIS_URL` | 🔴 Critical | `redis://redis:6379/0` |
-| `APP_ENV` | 🔴 Critical | `production` |
-| `CORS_ORIGINS` | 🔴 Critical | `https://yourdomain.com` |
-| `SMTP_HOST` | 🔴 Critical | `smtp.gmail.com` |
-| `SMTP_PORT` | 🔴 Critical | `587` |
-| `SMTP_USERNAME` | 🔴 Critical | `your-gmail@gmail.com` |
-| `SMTP_PASSWORD` | 🔴 Critical | Gmail App Password |
-| `EMAIL_FROM` | 🔴 Critical | `noreply@yourdomain.com` |
-| `FRONTEND_URL` | 🔴 Critical | `https://yourdomain.com` |
-| `SAFEPAY_SECRET_KEY` | 🔴 Critical | From Safepay dashboard |
-| `SAFEPAY_WEBHOOK_SECRET` | 🔴 Critical | From Safepay dashboard |
+| `JWT_SECRET_KEY` | ðŸ”´ Critical | `openssl rand -hex 32` |
+| `DJANGO_SECRET_KEY` | Critical | `openssl rand -hex 32` |
+| `DATABASE_URL` | ðŸ”´ Critical | `postgresql://user:pass@host:5432/db` |
+| `REDIS_URL` | ðŸ”´ Critical | `redis://redis:6379/0` |
+| `APP_ENV` | ðŸ”´ Critical | `production` |
+| `CORS_ORIGINS` | ðŸ”´ Critical | `https://yourdomain.com` |
+| `SMTP_HOST` | ðŸ”´ Critical | `smtp.gmail.com` |
+| `SMTP_PORT` | ðŸ”´ Critical | `587` |
+| `SMTP_USERNAME` | ðŸ”´ Critical | `your-gmail@gmail.com` |
+| `SMTP_PASSWORD` | ðŸ”´ Critical | Gmail App Password |
+| `EMAIL_FROM` | ðŸ”´ Critical | `noreply@yourdomain.com` |
+| `FRONTEND_URL` | ðŸ”´ Critical | `https://yourdomain.com` |
+| `SAFEPAY_SECRET_KEY` | ðŸ”´ Critical | From Safepay dashboard |
+| `SAFEPAY_WEBHOOK_SECRET` | ðŸ”´ Critical | From Safepay dashboard |
 
 ### Optional but Recommended:
 
@@ -377,12 +378,12 @@ Same deployment process as AWS Lightsail.
 
 ---
 
-## 📧 SMTP Configuration
+## ðŸ“§ SMTP Configuration
 
 ### Gmail (Recommended for Start)
 
 1. Enable 2-Factor Authentication on your Gmail
-2. Go to Google Account → Security → App Passwords
+2. Go to Google Account â†’ Security â†’ App Passwords
 3. Generate new app password: "MyCyber DLP"
 4. Use this 16-character password as `SMTP_PASSWORD`
 
@@ -407,7 +408,7 @@ EMAIL_FROM=noreply@yourdomain.com
 
 ---
 
-## 🤖 Telegram Bot Setup (Optional)
+## ðŸ¤– Telegram Bot Setup (Optional)
 
 ### 1. Create Bot
 
@@ -431,7 +432,7 @@ TELEGRAM_DEFAULT_CHAT_ID=your-chat-id
 
 ---
 
-## 💳 Safepay Configuration
+## ðŸ’³ Safepay Configuration
 
 ### 1. Get Safepay Account
 
@@ -441,7 +442,7 @@ TELEGRAM_DEFAULT_CHAT_ID=your-chat-id
 
 ### 2. Get API Keys
 
-1. Go to Merchant Dashboard → API Settings
+1. Go to Merchant Dashboard â†’ API Settings
 2. Get `Secret Key`
 3. Get `Webhook Secret`
 
@@ -461,7 +462,7 @@ https://yourdomain.com/api/v1/billing/webhook
 
 ---
 
-## 🔒 Security Hardening
+## ðŸ”’ Security Hardening
 
 ### 1. Firewall Configuration
 
@@ -496,7 +497,7 @@ sudo dpkg-reconfigure -plow unattended-upgrades
 
 ---
 
-## 📊 Monitoring
+## ðŸ“Š Monitoring
 
 ### 1. Prometheus Metrics
 
@@ -528,7 +529,7 @@ curl https://yourdomain.com/health
 
 ---
 
-## 🔄 CI/CD (Optional)
+## ðŸ”„ CI/CD (Optional)
 
 ### GitHub Actions for Automatic Deployment
 
@@ -558,7 +559,7 @@ jobs:
             git pull origin main
             docker-compose pull
             docker-compose up -d
-            docker-compose exec backend alembic upgrade head
+            docker-compose exec backend python manage.py migrate
 ```
 
 Add secrets to GitHub repository settings:
@@ -568,7 +569,7 @@ Add secrets to GitHub repository settings:
 
 ---
 
-## 🚨 Troubleshooting
+## ðŸš¨ Troubleshooting
 
 ### Issue: Database Connection Failed
 
@@ -621,7 +622,7 @@ sudo systemctl reload nginx
 
 ---
 
-## 📈 Scaling
+## ðŸ“ˆ Scaling
 
 ### When to Scale Up
 
@@ -638,7 +639,7 @@ sudo systemctl reload nginx
 
 ---
 
-## 💰 Cost Estimates
+## ðŸ’° Cost Estimates
 
 | Platform | Monthly Cost | What You Get |
 |----------|--------------|--------------|
@@ -650,7 +651,7 @@ sudo systemctl reload nginx
 
 ---
 
-## ✅ Pre-Launch Checklist
+## âœ… Pre-Launch Checklist
 
 - [ ] Domain purchased and DNS configured
 - [ ] SSL certificate installed (HTTPS)
@@ -668,7 +669,7 @@ sudo systemctl reload nginx
 
 ---
 
-## 🆘 Support
+## ðŸ†˜ Support
 
 If you encounter issues:
 
@@ -679,4 +680,6 @@ If you encounter issues:
 
 ---
 
-**Next Steps**: Deploy, test, and start selling! 🚀
+**Next Steps**: Deploy, test, and start selling! ðŸš€
+
+

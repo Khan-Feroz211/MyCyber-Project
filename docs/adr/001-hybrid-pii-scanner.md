@@ -1,4 +1,4 @@
-# ADR 001: Hybrid PII Scanner Architecture
+﻿# ADR 001: Hybrid PII Scanner Architecture
 
 **Status:** Accepted
 **Date:** 2025
@@ -12,8 +12,8 @@ MyCyber DLP needs to detect personally identifiable information (PII) and sensit
 text, files, and network payloads with high accuracy and low latency. Two primary approaches
 were considered:
 
-1. **Pure regex** — deterministic pattern matching for structured data (CNIC, email, credit card, IBAN, etc.)
-2. **Pure ML model** — transformer-based Named Entity Recognition (NER) for unstructured text
+1. **Pure regex** â€” deterministic pattern matching for structured data (CNIC, email, credit card, IBAN, etc.)
+2. **Pure ML model** â€” transformer-based Named Entity Recognition (NER) for unstructured text
 
 Neither approach alone satisfies all requirements:
 
@@ -33,18 +33,18 @@ The pipeline is:
 
 ```
 Input text
-    │
-    ▼
+    â”‚
+    â–¼
 Regex Engine (9 patterns, microseconds)
-    │  matches: CNIC, email, credit card, IBAN,
-    │           API key, password, IP, URL-token, phone
-    ▼
+    â”‚  matches: CNIC, email, credit card, IBAN,
+    â”‚           API key, password, IP, URL-token, phone
+    â–¼
 HuggingFace NER  (optional, ~200 ms, skipped when fast_mode=true)
-    │  catches: PERSON, ORG, LOC in context
-    ▼
+    â”‚  catches: PERSON, ORG, LOC in context
+    â–¼
 Deduplication   (merge overlapping spans, keep highest confidence)
-    │
-    ▼
+    â”‚
+    â–¼
 Risk Score + Recommended Action
 ```
 
@@ -56,31 +56,31 @@ A `fast_mode=true` flag bypasses the transformer entirely for latency-sensitive 
 
 ### Regex advantages
 
-- **Zero latency** — pattern matching completes in microseconds.
+- **Zero latency** â€” pattern matching completes in microseconds.
 - **100 % precision** for structured formats (CNIC regex `\b\d{5}-\d{7}-\d\b` never produces
   false positives on well-formed input).
-- **Works offline** — no network calls, no GPU required.
-- **Deterministic** — identical input always produces identical output (auditable, testable).
-- **Pakistan-specific** — custom patterns for CNIC, IBAN (`PK\d{2}[A-Z]{4}\d{16}`), and
+- **Works offline** â€” no network calls, no GPU required.
+- **Deterministic** â€” identical input always produces identical output (auditable, testable).
+- **Pakistan-specific** â€” custom patterns for CNIC, IBAN (`PK\d{2}[A-Z]{4}\d{16}`), and
   local phone formats that off-the-shelf models do not know.
 
 ### Transformer advantages
 
-- **Catches unstructured PII** — person names, organisation names, and locations mentioned
+- **Catches unstructured PII** â€” person names, organisation names, and locations mentioned
   naturally in prose (e.g. "Please send the report to Ahmed Khan at Finance").
-- **Handles variations and misspellings** — the model generalises beyond hardcoded patterns.
-- **Contextual understanding** — "Apple" is an organisation in one sentence and a fruit in another;
+- **Handles variations and misspellings** â€” the model generalises beyond hardcoded patterns.
+- **Contextual understanding** â€” "Apple" is an organisation in one sentence and a fruit in another;
   NER resolves ambiguity from context.
 
 ### Why hybrid wins
 
 | Criterion | Regex only | NER only | Hybrid |
 |---|---|---|---|
-| Structured PII (CNIC, email) | ✅ Perfect | ⚠️ Misses formats | ✅ Regex handles |
-| Unstructured PII (names) | ❌ Blind | ✅ Good | ✅ NER handles |
+| Structured PII (CNIC, email) | âœ… Perfect | âš ï¸ Misses formats | âœ… Regex handles |
+| Unstructured PII (names) | âŒ Blind | âœ… Good | âœ… NER handles |
 | Latency (p50) | < 1 ms | ~200 ms | < 1 ms (fast) / ~200 ms (full) |
-| Pakistan-specific formats | ✅ Custom | ❌ Unknown | ✅ Custom |
-| Offline / air-gapped | ✅ | ❌ (needs model) | ✅ (model pre-downloaded) |
+| Pakistan-specific formats | âœ… Custom | âŒ Unknown | âœ… Custom |
+| Offline / air-gapped | âœ… | âŒ (needs model) | âœ… (model pre-downloaded) |
 | False-positive rate | Very low | Medium | Low (dedup + confidence threshold) |
 
 The hybrid pipeline uses `fast_mode=true` to skip the transformer when speed is critical,
@@ -102,8 +102,8 @@ filters low-confidence NER results to keep false-positive rates acceptable.
 
 | Consequence | Mitigation |
 |---|---|
-| Backend requires 1–2 GB RAM for the NER model in memory | Set K8s memory limit to 1 Gi (pod spec); use CPU-optimised quantised model in `requirements_cpu.txt` |
-| First request after cold start is slow (~30 s — model load) | Model pre-downloaded in Dockerfile (`RUN python -c "from transformers import pipeline…"`); K8s `readinessProbe` has `initialDelaySeconds: 30` so no traffic reaches the pod until model is warm |
+| Backend requires 1â€“2 GB RAM for the NER model in memory | Set K8s memory limit to 1 Gi (pod spec); use CPU-optimised quantised model in the lazy-ML section of `backend_django/mycyber/services/scanner.py` |
+| First request after cold start is slow (~30 s â€” model load) | Model pre-downloaded in Dockerfile (`RUN python -c "from transformers import pipelineâ€¦"`); K8s `readinessProbe` has `initialDelaySeconds: 30` so no traffic reaches the pod until model is warm |
 | NER model may drift or be deprecated on HuggingFace Hub | Model name is configurable via `NER_MODEL_NAME` env var; DVC tracks model version |
 | Transformer adds ~200 ms to each full scan | Acceptable for dashboard use-case; `fast_mode=true` available for high-throughput callers |
 
@@ -124,8 +124,8 @@ makes it unsuitable as the sole detection layer.
 
 ### 3. External API (AWS Comprehend / Google DLP)
 
-**Rejected.** Adds per-request cost, network latency (~100–400 ms), and routes sensitive
-customer data to a third-party cloud service — violating the data-residency requirements
+**Rejected.** Adds per-request cost, network latency (~100â€“400 ms), and routes sensitive
+customer data to a third-party cloud service â€” violating the data-residency requirements
 for Pakistani enterprise customers. Also prevents air-gapped deployments.
 
 ### 4. spaCy NER
@@ -138,7 +138,8 @@ also enables straightforward model swapping via the `NER_MODEL_NAME` env var.
 
 ## References
 
-- [`backend/app/services/scanner.py`](../../backend/app/services/scanner.py) — hybrid scanner implementation
-- [`backend/app/services/ner_model.py`](../../backend/app/services/ner_model.py) — NER pipeline (`run_ner`)
-- [`backend/app/models/schemas.py`](../../backend/app/models/schemas.py) — `EntityType` enum (CNIC, EMAIL, …)
+- [`backend_django/mycyber/services/scanner.py`](../../backend_django/mycyber/services/scanner.py) â€” hybrid scanner implementation
+- [`backend_django/mycyber/services/scanner.py`](../../backend_django/mycyber/services/scanner.py) â€” NER pipeline (`run_ner`)
+- [`backend_django/apps/scans/models.py`](../../backend_django/apps/scans/models.py) â€” `EntityType` enum (CNIC, EMAIL, â€¦)
 - [dslim/bert-base-NER on HuggingFace Hub](https://huggingface.co/dslim/bert-base-NER)
+
